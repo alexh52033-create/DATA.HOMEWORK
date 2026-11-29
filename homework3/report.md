@@ -31,34 +31,296 @@ Polynomial 需支援輸入輸出（>>、<<）、複製建構子、指定運算�
 
 ## 程式實作
 
-下面貼的是Chain、Polynomial的相關類別，主測試跟main。
+1. ChainNode Available List
 
 ```cpp
-#include <iostream>
-#include <cmath>
-#include <sstream>
-using namespace std;
-
-template <class T> class Chain;
-template <class T> class ChainIterator;
-template <class T> class Polynomial;
-
-// 1.ChainNode
 template <class T>
 class ChainNode {
     friend class Chain<T>;
     friend class ChainIterator<T>;
-    template <class U> friend class Polynomial;   // Polynomial 也是樣板，friend 要這樣寫
+    template <class U> friend class Polynomial;
 private:
-    T data;  // 資料
-    ChainNode<T>* link;   // 下一個節點
-    static ChainNode<T>* av;   // 可用空間串列的開頭，同一種型別共用
+    T data;
+    ChainNode<T>* link;
+    static ChainNode<T>* av;
 public:
     ChainNode(const T& d = T(), ChainNode<T>* l = 0) {
         data = d;
         link = l;
     }
 
-    // 要一個新節點：av有節點就拿來用 沒有才new
     static ChainNode<T>* GetNode() {
- 
+        ChainNode<T>* x;
+        if (av != 0) {
+            x = av;
+            av = av->link;
+        } else {
+            x = new ChainNode<T>();
+        }
+        x->data = T();
+        x->link = 0;
+        return x;
+    }
+
+    static void RetNode(ChainNode<T>* x) {
+        x->link = av;
+        av = x;
+    }
+
+    static void RetCircular(ChainNode<T>* head) {
+        ChainNode<T>* second = head->link;
+        head->link = av;
+        av = second;
+    }
+
+    static void FreeAv() {
+        while (av != 0) {
+            ChainNode<T>* p = av;
+            av = av->link;
+            delete p;
+        }
+    }
+};
+template <class T> ChainNode<T>* ChainNode<T>::av = 0;
+```
+
+ 2. Chain ChainIterator
+```cpp
+template <class T>
+class Chain {
+public:
+    typedef ChainIterator<T> iterator;
+
+    Chain() {
+        first = 0;
+        last = 0;
+        size = 0;
+    }
+    ~Chain() {
+        while (first != 0) DeleteFront();
+    }
+
+    int Size() { return size; }
+
+    void InsertFront(const T& e) {
+        ChainNode<T>* n = ChainNode<T>::GetNode();
+        n->data = e;
+        n->link = first;
+        first = n;
+        if (last == 0) last = n;
+        size++;
+    }
+
+    void InsertBack(const T& e) {
+        ChainNode<T>* n = ChainNode<T>::GetNode();
+        n->data = e;
+        if (last == 0) first = n;
+        else last->link = n;
+        last = n;
+        size++;
+    }
+
+    void DeleteFront() {
+        if (first == 0) return;
+        ChainNode<T>* x = first;
+        first = first->link;
+        if (first == 0) last = 0;
+        ChainNode<T>::RetNode(x);
+        size--;
+    }
+
+    void Reverse() {
+        ChainNode<T>* cur = first;
+        ChainNode<T>* prev = 0;
+        last = first;
+        while (cur != 0) {
+            ChainNode<T>* next = cur->link;
+            cur->link = prev;
+            prev = cur;
+            cur = next;
+        }
+        first = prev;
+    }
+
+    iterator Begin() { return iterator(first); }
+    iterator End() { return iterator(0); }
+
+private:
+    ChainNode<T>* first;
+    ChainNode<T>* last;
+    int size;
+};
+
+template <class T>
+class ChainIterator {
+public:
+    ChainIterator(ChainNode<T>* p = 0) { current = p; }
+    T& operator*() { return current->data; }
+    ChainIterator& operator++() {
+        current = current->link;
+        return *this;
+    }
+    bool operator!=(const ChainIterator& r) const { return current != r.current; }
+    bool operator==(const ChainIterator& r) const { return current == r.current; }
+private:
+    ChainNode<T>* current;
+};
+```
+
+3. Term Polynomial
+```cpp
+template <class T>
+struct Term {
+    T coef;
+    int exp;
+    Term(T c = T(), int e = 0) {
+        coef = c;
+        exp = e;
+    }
+};
+
+template <class T>
+class Polynomial {
+public:
+    typedef ChainNode<Term<T> > Node;
+
+    Polynomial() {
+        head = Node::GetNode();
+        head->data.exp = -1;
+        head->link = head;
+    }
+
+    Polynomial(const Polynomial& a) {
+        head = Node::GetNode();
+        head->data.exp = -1;
+        head->link = head;
+        CopyFrom(a);
+    }
+
+    ~Polynomial() {
+        Node::RetCircular(head);
+    }
+
+    Polynomial& operator=(const Polynomial& a) {
+        if (this != &a) CopyFrom(a);
+        return *this;
+    }
+
+private:
+    Node* head;
+
+    void Clear() {
+        Node* p = head->link;
+        while (p != head) {
+            Node* next = p->link;
+            Node::RetNode(p);
+            p = next;
+        }
+        head->link = head;
+    }
+
+    void CopyFrom(const Polynomial& a) {
+        Clear();
+        Node* tail = head;
+        for (Node* p = a.head->link; p != a.head; p = p->link) {
+            Node* n = Node::GetNode();
+            n->data = p->data;
+            n->link = head;
+            tail->link = n;
+            tail = n;
+        }
+    }
+};
+```
+
+4. Polynomial運算 輸入輸出與求值
+```cpp
+void AddTerm(T c, int e) {
+        Node* prev = head;
+        Node* cur = head->link;
+        while (cur != head && cur->data.exp > e) {
+            prev = cur;
+            cur = cur->link;
+        }
+        if (cur != head && cur->data.exp == e) {
+            cur->data.coef += c;
+            if (cur->data.coef == T()) {
+                prev->link = cur->link;
+                Node::RetNode(cur);
+            }
+        } else if (c != T()) {
+            Node* n = Node::GetNode();
+            n->data = Term<T>(c, e);
+            n->link = cur;
+            prev->link = n;
+        }
+    }
+
+    Polynomial operator+(const Polynomial& b) const {
+        Polynomial r(*this);
+        for (Node* p = b.head->link; p != b.head; p = p->link)
+            r.AddTerm(p->data.coef, p->data.exp);
+        return r;
+    }
+
+    Polynomial operator-(const Polynomial& b) const {
+        Polynomial r(*this);
+        for (Node* p = b.head->link; p != b.head; p = p->link)
+            r.AddTerm(-p->data.coef, p->data.exp);
+        return r;
+    }
+
+    Polynomial operator*(const Polynomial& b) const {
+        Polynomial r;
+        for (Node* pa = head->link; pa != head; pa = pa->link)
+            for (Node* pb = b.head->link; pb != b.head; pb = pb->link)
+                r.AddTerm(pa->data.coef * pb->data.coef,
+                          pa->data.exp + pb->data.exp);
+        return r;
+    }
+
+    float Evaluate(float x) const {
+        float sum = 0;
+        for (Node* p = head->link; p != head; p = p->link)
+            sum += p->data.coef * (float)pow(x, p->data.exp);
+        return sum;
+    }
+
+    friend istream& operator>>(istream& is, Polynomial<T>& x) {
+        x.Clear();
+        int n;
+        is >> n;
+        for (int i = 0; i < n; i++) {
+            T c;
+            int e;
+            is >> c >> e;
+            x.AddTerm(c, e);
+        }
+        return is;
+    }
+
+    friend ostream& operator<<(ostream& os, const Polynomial<T>& x) {
+        int n = 0;
+        for (Node* p = x.head->link; p != x.head; p = p->link) n++;
+        os << n;
+        for (Node* p = x.head->link; p != x.head; p = p->link)
+            os << " " << p->data.coef << " " << p->data.exp;
+        return os;
+    }
+```
+
+5. 主程式與測試呼叫片段
+```cpp
+int main() {
+    TestChain();
+    TestAvailableList();
+    TestPolynomial();
+    TestPolynomialDouble();
+    TestDestructor();
+
+    ChainNode<int>::FreeAv();
+    ChainNode<Term<int> >::FreeAv();
+    ChainNode<Term<double> >::FreeAv();
+    return 0;
+}
+```
