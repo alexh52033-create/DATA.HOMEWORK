@@ -361,6 +361,6 @@ int main() {
 
 ### 空間複雜度：
 
-**Polynomial：** $O(n)$ ，  $n$  項用 $n$ 個節點，再加一個header節點。加減法的結果最多$O(m + n)$ 項，乘法的結果最多 $O(m \times n)$ 項。
+**Polynomial：** $O(n)$ ，  $n$  項用 $n$ 個節點，再加一個header節點。加減法的結果最多 $O(m + n)$ 項，乘法的結果最多 $O(m \times n)$ 項。
 
 **Available List：** 回收的節點放進av，不直接 delete，所以av會留著用過的節點，最多到同時使用中的節點峰值，程式結束前由FreeAv一次釋放。
