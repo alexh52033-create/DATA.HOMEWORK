@@ -5,50 +5,26 @@
 ---
  
 ## 解題說明
- 
+
 ### 問題描述
- 
-依序實作下列樣板類別，並完成多項式的程式專題：
- 
-1. template <class T> class ChainNode：節點，存一筆資料與指向下一個節點的指標。
-2. template <class T> class Chain：單向鏈結串列。
-3. template <class T> class ChainIterator：用來走訪 Chain，需支援 Chain<int>::iterator xHere = x.Begin();與 xEnd = x.End();。
-4. template <class T> class Polynomial：以「環狀串列 + header 節點」表示整數係數的單變數多項式，每一項是一個節點（coef、exp、link）。
-5. Available List（加分項）：用可用空間串列回收節點，加速刪除。
-多項式的外部表示法為整數序列 $n, c_1, e_1, c_2, e_2, \dots, c_n, e_n$，其中 $e_1 > e_2 > \dots > e_n$。需要實作下列函式：
- 
-| 編號 | 函式 | 說明 |
-| --- | --- | --- |
-| (a) | `operator>>` | 讀入外部表示法，轉成環狀串列 |
-| (b) | `operator<<` | 把環狀串列轉回外部表示法輸出 |
-| (c) | 拷貝建構子 | 用多項式 a 初始化 `*this` |
-| (d) | `operator=` | 把 a 指定給 `*this` |
-| (e) | 解構子 | 把所有節點還回可用空間串列 |
-| (f) | `operator+` | 回傳 `*this + b` |
-| (g) | `operator-` | 回傳 `*this - b` |
-| (h) | `operator*` | 回傳 `*this * b` |
-| (i) | `Evaluate` | 代入 x 求值 |
- 
+
+實作鏈結串列相關的樣板類別 ChainNode、Chain、ChainIterator，再用環狀串列（含 header 節點）寫一個多項式類別 Polynomial。多項式的每一項是一個節點，存係數、指數和指向下一項的指標，刪除節點時要用 Available List 回收（加分項）。
+
+Polynomial需要完成輸入輸出（>>、<<）、複製建構子、指定運算子、解構子、加減乘+、-、*以及代入x求值(Evaluate)。多項式的外部表示法是 n, c1, e1, c2, e2, ..., cn, en，指數由大到小。
+
 ### 解題策略
- 
-1. **節點與串列**：`ChainNode` 存 `data` 與 `link`；`Chain` 同時記錄 `first`、`last` 與 `size`，讓 `InsertBack` 不需要從頭走訪，是 $O(1)$。
-2. **迭代器**：`ChainIterator` 只包一個節點指標，實作 `*`、`++`、`!=`、`==`。`Begin()` 回傳指向第一個節點的迭代器，`End()` 回傳指向 NULL 的迭代器。
-3. **可用空間串列（Available List）**：在 `ChainNode` 裡放一個 `static` 指標 `av`。
-   - `GetNode()`：`av` 有節點就拿來用，沒有才 `new`。
-   - `RetNode()`：節點不 `delete`，放回 `av`。
-   - `RetCircular()`：環狀串列只要改兩個指標，就能把整個環（含 header）一次還回 `av`，是 $O(1)$。
-   - `FreeAv()`：程式結束前真正 `delete` 掉 `av` 裡的節點，避免 memory leak。
-4. **多項式的資料結構**：每一項用 `Term<T>`（coef、exp）存在 `ChainNode<Term<T>>` 裡，串成環狀串列。header 節點的 `exp = -1`，不存資料；空多項式就是 header 指向自己。
-5. **`AddTerm(c, e)` 是核心**：
-   - 從 header 後面往下找，直到節點的指數小於或等於 e，所以串列永遠由大到小排序。
-   - 指數相同就合併係數，合併後變 0 就移除該節點。
-   - 否則插入新節點。係數為 0 的項不會被存進去。
-6. **運算子都靠 `AddTerm`**：
-   - `+`：複製 `*this`，再把 b 的每一項 `AddTerm` 進去。
-   - `-`：和加法一樣，只是係數取負號。
-   - `*`：雙層迴圈，係數相乘、指數相加，再交給 `AddTerm`。
-7. **拷貝與指定**：拷貝建構子與 `operator=` 共用私有函式 `CopyFrom()`（先清空再逐項複製）；`operator=` 會先檢查 `this != &a`，避免 `x = x` 把自己清掉。
-8. **樣板**：`Polynomial<T>` 的 `T` 是係數型別，測試了 `int` 與 `double`。
+
+1. ChainNode 存 data 和 link，另外用 static 指標 av 當可用空間串列：要節點時先從 av 拿，沒有才 new，不用的節點放回 av，不 delete。
+2. Chain 除了 first 之外還記錄 last 和 size，這樣 InsertBack 不用從頭走到尾。
+3. ChainIterator 裡面只放一個節點指標，Begin() 指向第一個節點，End() 指向 NULL，用 ++ 一個一個往下走。
+4. Polynomial 用 Term（係數、指數）當資料，串成環狀串列。header 節點的指數設成 -1，空的多項式就是 header 指向自己。
+5. 所有運算都靠 AddTerm：它會從 header 往後找位置，讓指數永遠由大到小。指數相同就把係數相加，加完是 0 就刪掉節點，否則插入新節點。
+   - 加法：複製一份 `*this`，再把 b 的每一項用 AddTerm 加進去。
+   - 減法：和加法一樣，只是 b 的係數取負號。
+   - 乘法：雙層迴圈，係數相乘、指數相加，再用 AddTerm 放進結果。
+6. 拷貝建構子和 `operator=` 共用 CopyFrom（先清空再逐項複製），`operator=` 會先檢查是不是自己指定給自己。
+7. 解構子用 RetCircular，只要改兩個指標就能把整個環一次還給 av。
+8. Polynomial 做成樣板，T 是係數的型別，測試用 int 和 double。
 ## 程式實作
  
 以下為主要程式碼：
