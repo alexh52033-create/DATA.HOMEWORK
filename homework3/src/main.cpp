@@ -91,7 +91,7 @@ public:
         n->data = e;
         n->link = first;
         first = n;
-        if (last == 0) last = n;     // 原本是空的 新節點也是最後一個
+        if (last == 0) last = n;   // 原本是空的 新節點也是最後一個
         size++;
     }
     // 在最後面加入資料
@@ -108,7 +108,7 @@ public:
         if (first == 0) return;
         ChainNode<T>* x = first;
         first = first->link;
-        if (first == 0) last = 0;    // 刪完變空的
+        if (first == 0) last = 0;  // 刪完變空的
         ChainNode<T>::RetNode(x);
         size--;
     }
@@ -318,7 +318,7 @@ private:
         head->link = head;
     }
 
-     // 先清空 再把a的每一項複製過來
+     // 先清空再把a的每一項複製過來
     void CopyFrom(const Polynomial& a) {
         Clear();
         Node* tail = head;
