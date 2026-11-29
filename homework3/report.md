@@ -8,25 +8,23 @@
 
 ### 問題描述
 
-用鏈結串列相關的樣板類別ChainNode、Chain、ChainIterator，再用環狀串列寫一個多項式類別Polynomial。多項式的每一項是一個節點，存係數、指數和指向下一項的指標，刪除節點時要用Available List回收（加分用)
+用樣板類別 ChainNode、Chain、ChainIterator 實作鏈結串列，並用環狀串列做多項式類別 Polynomial。每一項存係數與指數，節點回收改走 Available List（加分項目）。
 
-Polynomial需要完成輸入輸出（>>、<<）、複製建構子、指定運算子、解構子、加減乘(+、-、*) 以及代入x求值
-
-多項式的外部表示法是 n, c1, e1, c2, e2, ..., cn, en，指數由大到小
+`Polynomial` 需支援輸入輸出（`>>`、`<<`）、複製建構子、指定運算子（`=`）、解構子、加減乘（`+`、`-`、`*`）與代入求值（`Evaluate`）。外部輸入格式為 `n, c1, e1, c2, e2, ..., cn, en`，指數由大到小。
 
 ### 解題策略
 
-1. ChainNode 存 data 和 link，另外用 static 指標 av 當可用空間串列：要節點時先從 av 拿，沒有才 new，不用的節點放回 av，不 delete。
-2. Chain 除了 first 之外還記錄 last 和 size，這樣 InsertBack 不用從頭走到尾。
-3. ChainIterator 裡面只放一個節點指標，Begin() 指向第一個節點，End() 指向 NULL，用 ++ 一個一個往下走。
-4. Polynomial 用 Term（係數、指數）當資料，串成環狀串列。header 節點的指數設成 -1，空的多項式就是 header 指向自己。
-5. 所有運算都靠 AddTerm：它會從 header 往後找位置，讓指數永遠由大到小。指數相同就把係數相加，加完是 0 就刪掉節點，否則插入新節點。
-   - 加法：複製一份 `*this`，再把 b 的每一項用 AddTerm 加進去。
-   - 減法：和加法一樣，只是 b 的係數取負號。
-   - 乘法：雙層迴圈，係數相乘、指數相加，再用 AddTerm 放進結果。
-6. 拷貝建構子和 `operator=` 共用 CopyFrom（先清空再逐項複製），`operator=` 會先檢查是不是自己指定給自己。
-7. 解構子用 RetCircular，只要改兩個指標就能把整個環一次還給 av。
-8. Polynomial 做成樣板，T 是係數的型別，測試用 int 和 double。
+1. `ChainNode` 放 `data` 和 `link`，並用 `static` 指標 `av` 串起可用空間：需要節點先從 `av` 拿，沒有才 `new`；回收時放回 `av`，不直接 `delete`。
+2. `Chain` 額外存 `last` 和 `size`，`InsertBack` 就不用每次從頭走到底。
+3. `ChainIterator` 存目前節點指標，`Begin()` 指到首節點，`End()` 為 `NULL`，`++` 往後移一格。
+4. `Polynomial` 節點資料為 `Term`（係數、指數），採環狀串列並設 `header` 指數為 `-1`；空多項式時 `header->link` 指回自己。
+5. 新增與合併統一走 `AddTerm`：依指數由大到小找插入點，指數相同就加係數，相加為 `0` 就移除節點。
+   - 加法：複製一份 `*this`，再把 `b` 逐項 `AddTerm` 進去。
+   - 減法：概念同加法，把 `b` 的係數取負號再加。
+   - 乘法：兩層迴圈把係數相乘、指數相加，結果用 `AddTerm` 塞回去。
+6. 複製建構子與 `operator=` 共用 `CopyFrom`（先清掉舊資料再複製），`operator=` 一開始先擋掉自我賦值（`this == &rhs`）。
+7. 解構子呼叫 `RetCircular`，直接改指標把整個環接回 `av`，不用一個一個節點慢慢還。
+8. `Polynomial` 設為樣板類別，測試同時跑了 `int` 跟 `double`。
 ## 程式實作
  
 以下為主要程式碼：
