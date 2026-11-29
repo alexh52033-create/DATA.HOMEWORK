@@ -8,7 +8,7 @@
 
 ### 問題描述
 
-用樣板類別ChainNode、Chain、ChainIterator 實作鏈結串列，並用環狀串列做多項式類別 Polynomial。每一項存係數與指數，節點回收改走 Available List（加分項目）。
+用樣板類別ChainNode、Chain、ChainIterator 實作鏈結串列，並用環狀串列做多項式類別 Polynomial。每一項存係數與指數，節點回收改走Available List（加分）。
 
 Polynomial 需支援輸入輸出（>>、<<）、複製建構子、指定運算子（=）、解構子、加減乘（+、-、*）與代入求值。外部輸入格式為 n, c1, e1, c2, e2, ..., cn, en，指數由大到小。
 
@@ -322,3 +322,30 @@ int main() {
     return 0;
 }
 ```
+
+## 效能分析
+
+### 時間複雜度：
+
+**可用空間串列**：GetNode、RetNode 都是 $O(1)$。RetCircular 也是 $O(1)$，因為只改兩個指標，不用走過整個環。AvCount 和 FreeAv 要走過 av 裡的每個節點，是 $O(k)$（$k$ 是 av 裡的節點數）。
+
+**Chain 與 ChainIterator**：InsertFront、InsertBack、DeleteFront 都是 $O(1)$，因為有記錄 first 和 last。Reverse、Print 和解構子要走過每個節點，是 $O(n)$。迭代器的 `*`、`++`、Begin、End 都是 $O(1)$。
+
+**Polynomial**：
+
+- **AddTerm**： $O(m)$ ，最壞要從 header 走到串列最後一項。
+- **輸入 `>>`**： $O(n^2)$ ，輸入的指數是由大到小，每一項都要走到尾端才能插入，$n$ 項呼叫 $n$ 次 AddTerm。
+- **輸出 `<<`**： $O(n)$ ，走過兩次環。
+- **拷貝建構子、`operator=`**： $O(n)$ ，逐項複製。
+- **解構子**： $O(1)$ ，用 RetCircular 一次還回整個環。
+- **加法、減法**： $O(m + n \times (m + n))$ ，先複製 a 的 $m$ 項，再把 b 的 $n$ 項各呼叫一次 AddTerm，結果最多 $m + n$ 項。
+- **乘法**： $O((m \times n)^2)$ ，雙層迴圈產生 $m \times n$ 個乘積，每個乘積呼叫 AddTerm，結果最多有 $m \times n$ 項，所以最壞要走 $m \times n$ 個節點。
+- **Evaluate**： $O(n)$ ，把 pow 當成 $O(1)$ 來算。
+
+加法如果像雙指標合併那樣一項一項接在後面，可以做到 $O(m + n)$。我選擇統一用 AddTerm，程式比較簡單，輸入順序亂掉或指數重複時結果也還是正確。
+
+### 空間複雜度：
+
+一個 $n$ 項的多項式用 $O(n)$ 個節點，再加一個 header 節點。加法和減法的結果最多 $O(m + n)$ 個節點，乘法的結果最多 $O(m \times n)$ 個節點。
+
+Available List 不會 delete 節點，所以 av 裡會留著用過的節點，它的長度最多等於程式同時用過的節點數峰值，到程式結束才由 FreeAv 一次釋放。
