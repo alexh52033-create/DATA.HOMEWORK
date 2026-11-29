@@ -25,13 +25,11 @@ Polynomial 需支援輸入輸出（>>、<<）、複製建構子、指定運算�
 6. 複製建構子與operator=共用CopyFrom（先清掉舊資料再複製），operator= 一開始先擋掉自我賦值（this == &rhs）。
 7. 解構子呼叫RetCircular，直接改指標把整個環接回av，不用一個一個節點慢慢還。
 8. Polynomial設為樣板類別，測試同時跑了int跟double。
-## 程式實作
 
-完整程式碼（含所有測試函式）也放在 `src/main.cpp`，下面貼的是 Chain 相關類別、Polynomial 類別，以及主要的測試與 main。
 
 ## 程式實作
 
-1. ChainNode Available List
+ ### 1. ChainNode Available List
 
 ```cpp
 template <class T>
@@ -84,7 +82,7 @@ public:
 template <class T> ChainNode<T>* ChainNode<T>::av = 0;
 ```
 
- 2. Chain ChainIterator
+### 2. Chain ChainIterator
 ```cpp
 template <class T>
 class Chain {
@@ -167,7 +165,7 @@ private:
 };
 ```
 
-3. Term Polynomial
+### 3. Term Polynomial
 ```cpp
 template <class T>
 struct Term {
@@ -233,7 +231,7 @@ private:
 };
 ```
 
-4. Polynomial運算 輸入輸出與求值
+### 4. Polynomial運算 輸入輸出與求值
 ```cpp
 void AddTerm(T c, int e) {
         Node* prev = head;
@@ -309,7 +307,7 @@ void AddTerm(T c, int e) {
     }
 ```
 
-5. 主程式與測試呼叫片段
+### 5. 主程式與測試呼叫片段
 ```cpp
 int main() {
     TestChain();
