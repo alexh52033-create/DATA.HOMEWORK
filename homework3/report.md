@@ -325,29 +325,42 @@ int main() {
 
 ## 效能分析
 
-假設多項式a有$m$項、b有$n$項，Chain有$n$個節點。
+假設多項式 a 有 $m$ 項、b 有 $n$ 項，Chain 有 $n$ 個節點，av 裡有 $k$ 個節點。
 
 ### 時間複雜度：
 
-**Available List**：GetNode、RetNode、RetCircular 都是 $O(1)$。RetCircular 只要改兩個指標就能把整個環接回去，不用繞一圈。AvCount 和 FreeAv 要走過 av 裡的節點，假設 av 有 $k$ 個節點，就是 $O(k)$。
+**GetNode、RetNode：** $O(1)$ ，只改幾個指標。
 
-**Chain 與 ChainIterator**：因為有留first跟 last，InsertFront、InsertBack、DeleteFront 都是 $O(1)$。Reverse、Print 和解構子要走過全部節點，所以是 $O(n)$。迭代器取值的*、往下走的 ++、Begin 跟End都是$O(1)$。
+**RetCircular：** $O(1)$ ，只改兩個指標就把整個環接回 av，不用繞一圈。
 
-**Polynomial**：
+**AvCount、FreeAv：** $O(k)$ ，要走過 av 裡的每個節點。
 
-- AddTerm：最壞要從header走到尾巴，所以是 $O(m)$（假設目前串列長度約 $m$）。
-- 輸入 `>>`：如果輸入的指數已經照大小排好，每次插新項都要走到尾端，$n$ 項跑 $n$ 次 AddTerm，最壞會到 $O(n^2)$。
-- 輸出 `<<`：要走過環狀串列兩次，是 $O(n)$。
-- 拷貝建構子、`operator=`：逐項把節點複製過來，是 $O(n)$。
-- 解構子：直接呼叫 RetCircular 一次還整串，是 $O(1)$。
-- 加法、減法：先複製 a 的 $m$ 項，再把 b 的 $n$ 項各自丟進 AddTerm，最壞情況下串列長度會到 $m + n$，所以是 $O(m + n \times (m + n))$。
-- 乘法：外層走 a 的 $m$ 項、內層走 b 的 $n$ 項，共 $m \times n$ 次乘積，每次都呼叫 AddTerm 放進結果（結果最多 $m \times n$ 項），最壞會到 $O((m \times n)^2)$。
-- Evaluate：走過每一項算值，把次方計算當成 $O(1)$ 看的話是 $O(n)$。
+**InsertFront、InsertBack、DeleteFront：** $O(1)$ ，因為有記錄 first 和 last。
 
-其實加法如果用類似兩個已排序串列合併的做法，可以壓到 $O(m + n)$。不過我全部統一走 AddTerm，寫起來比較直覺，就算輸入順序沒排好或有重複指數也能照樣算對。
+**Reverse、Print、Chain 解構子：** $O(n)$ ，要走過全部節點。
+
+**迭代器 `*`、`++`、Begin、End：** $O(1)$ ，只是取值或移到下一個節點。
+
+**AddTerm：** $O(m)$ ，最壞要從 header 走到串列尾巴。
+
+**輸入 `>>`：** $O(n^2)$ ，指數由大到小輸入時，每一項都要走到尾端，$n$ 項呼叫 $n$ 次 AddTerm。
+
+**輸出 `<<`：** $O(n)$ ，走過環狀串列兩次。
+
+**拷貝建構子、`operator=`：** $O(n)$ ，逐項複製。
+
+**Polynomial 解構子：** $O(1)$ ，用 RetCircular 一次還回整串。
+
+**加法、減法：** $O(m + n \times (m + n))$ ，先複製 a 的 $m$ 項，再把 b 的 $n$ 項各丟進 AddTerm，結果最多 $m + n$ 項。
+
+**乘法：** $O((m \times n)^2)$ ，雙層迴圈產生 $m \times n$ 個乘積，每個都呼叫 AddTerm，結果最多 $m \times n$ 項。
+
+**求值：** $O(n)$ ，走過每一項計算，把 pow 當成 $O(1)$。
+
+加法如果用兩個已排序串列合併的做法，可以降到 $O(m + n)$。我統一用 AddTerm，寫起來比較簡單，輸入順序沒排好或有重複指數也能算對。
 
 ### 空間複雜度：
 
-一個 $n$ 項的多項式會用掉 $O(n)$ 個節點，外加一個 header 節點。加法和減法結果最多 $O(m + n)$ 項，乘法結果最多 $O(m \times n)$ 項。
+**Polynomial：** $O(n)$ ，$n$ 項用 $n$ 個節點，再加一個 header 節點。加減法的結果最多 $O(m + n)$ 項，乘法的結果最多 $O(m \times n)$ 項。
 
-因為回收節點時先放進 av 而不直接 delete，av 裡會留著之前用過的節點，長度最多到同時使用中的節點峰值，最後結束時再由 FreeAv 一起釋放。
+**Available List：** 回收的節點放進 av，不直接 delete，所以 av 會留著用過的節點，最多到同時使用中的節點峰值，程式結束前由 FreeAv 一次釋放。
