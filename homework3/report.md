@@ -1,6 +1,6 @@
 # 41443144
  
-作業三：鏈結串列（Chain）、迭代器與環狀多項式（Polynomial）
+作業三：Chain、Polynomial
  
 ---
  
@@ -10,10 +10,10 @@
  
 依序實作下列樣板類別，並完成多項式的程式專題：
  
-1. `template <class T> class ChainNode`：節點，存一筆資料與指向下一個節點的指標。
-2. `template <class T> class Chain`：單向鏈結串列。
-3. `template <class T> class ChainIterator`：用來走訪 Chain，需支援 `Chain<int>::iterator xHere = x.Begin();` 與 `xEnd = x.End();`。
-4. `template <class T> class Polynomial`：以「環狀串列 + header 節點」表示整數係數的單變數多項式，每一項是一個節點（coef、exp、link）。
+1. template <class T> class ChainNode：節點，存一筆資料與指向下一個節點的指標。
+2. template <class T> class Chain：單向鏈結串列。
+3. template <class T> class ChainIterator：用來走訪 Chain，需支援 Chain<int>::iterator xHere = x.Begin();與 xEnd = x.End();。
+4. template <class T> class Polynomial：以「環狀串列 + header 節點」表示整數係數的單變數多項式，每一項是一個節點（coef、exp、link）。
 5. Available List（加分項）：用可用空間串列回收節點，加速刪除。
 多項式的外部表示法為整數序列 $n, c_1, e_1, c_2, e_2, \dots, c_n, e_n$，其中 $e_1 > e_2 > \dots > e_n$。需要實作下列函式：
  
