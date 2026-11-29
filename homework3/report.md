@@ -29,7 +29,7 @@ Polynomial 需支援輸入輸出（>>、<<）、複製建構子、指定運算�
 
 ## 程式實作
 
- ### 1. ChainNode Available List
+ ### 1. ChainNode、Available List
 
 ```cpp
 template <class T>
@@ -82,7 +82,7 @@ public:
 template <class T> ChainNode<T>* ChainNode<T>::av = 0;
 ```
 
-### 2. Chain ChainIterator
+### 2. Chain、ChainIterator
 ```cpp
 template <class T>
 class Chain {
@@ -165,7 +165,7 @@ private:
 };
 ```
 
-### 3. Term Polynomial
+### 3. Term、Polynomial
 ```cpp
 template <class T>
 struct Term {
@@ -231,7 +231,7 @@ private:
 };
 ```
 
-### 4. Polynomial運算 輸入輸出與求值
+### 4. Polynomial運算、輸入輸出求值
 ```cpp
 void AddTerm(T c, int e) {
         Node* prev = head;
