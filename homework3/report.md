@@ -8,9 +8,11 @@
 
 ### 問題描述
 
-實作鏈結串列相關的樣板類別 ChainNode、Chain、ChainIterator，再用環狀串列（含 header 節點）寫一個多項式類別 Polynomial。多項式的每一項是一個節點，存係數、指數和指向下一項的指標，刪除節點時要用 Available List 回收（加分項）。
+用鏈結串列相關的樣板類別ChainNode、Chain、ChainIterator，再用環狀串列寫一個多項式類別Polynomial。多項式的每一項是一個節點，存係數、指數和指向下一項的指標，刪除節點時要用Available List回收（加分用)
 
-Polynomial需要完成輸入輸出（>>、<<）、複製建構子、指定運算子、解構子、加減乘+、-、*以及代入x求值(Evaluate)。多項式的外部表示法是 n, c1, e1, c2, e2, ..., cn, en，指數由大到小。
+Polynomial需要完成輸入輸出（>>、<<）、複製建構子、指定運算子、解構子、加減乘+、-、*以及代入x求值
+
+多項式的外部表示法是 n, c1, e1, c2, e2, ..., cn, en，指數由大到小
 
 ### 解題策略
 
