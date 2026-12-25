@@ -87,7 +87,7 @@ public:
             MatrixNode *x = GetNode();
             x->head = true;
             x->right = x->down = x;
-            x->next = h;                 // 暫時指回矩陣首節點
+            x->next = h;                 // 最後一個首節點的 next 指回 headnode
             if (previous == 0) h->right = x;
             else previous->next = x;
             previous = x;
@@ -130,6 +130,10 @@ private:
 
 // ---------- 基本成員函式 ----------
 
+// headnode (head = false): 矩陣入口，記錄列數、行數、非零項數。
+// 首節點   (head = true) : 第 i 列與第 i 行共用的環狀串列起點。
+// av 由所有 Matrix 共用：解構時節點歸還到 av，之後可重複使用，
+// 直到呼叫 ReleaseAvailable() 才真正 delete。
 Matrix::Matrix() {
     headnode = GetNode();
     headnode->head = false;
@@ -154,6 +158,8 @@ const Matrix &Matrix::operator=(const Matrix &a) {
     return *this;
 }
 
+// first -> ... -> last -> x (首節點)。令 x->right = av、av = first，
+// 整條列 (含首節點 x) 就接回 av，不需尋找 last。
 Matrix::~Matrix() {
     MatrixNode *x = headnode->right;
     headnode->right = av;
@@ -302,6 +308,7 @@ Matrix Matrix::operator*(const Matrix &b) const {
 
     MatrixNode *ha = headnode->right;
     for (int i = 0; i < rows; i++, ha = ha->next) {
+        if (ha->right == ha) continue;   // 空列的乘積必為零
         for (MatrixNode *p = ha->right; p != ha; p = p->right) {
             MatrixNode *hb = bRows[p->triple.col];
             for (MatrixNode *q = hb->right; q != hb; q = q->right)
