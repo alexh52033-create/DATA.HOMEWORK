@@ -9,12 +9,12 @@ struct Triple {
 };
 
 struct MatrixNode {
-    MatrixNode *down;  // 同一行的下一個節點
-    MatrixNode *right; // 同一列的下一個節點
-    bool head;   // true表示串列首節點
+    MatrixNode *down;   // 下面的節點
+    MatrixNode *right;   // 右邊的節點
+    bool head;   // 是否為首節點
     union {
-        MatrixNode *next;   
-        Triple triple; 
+        MatrixNode *next;
+        Triple triple;
     };
 };
 
@@ -23,32 +23,33 @@ class Matrix {
     friend ostream &operator<<(ostream &os, const Matrix &m);
 
 public:
-    Matrix();                                    // 0x0矩陣
-    Matrix(const Matrix &a);                     // (c)複製建構子
-    const Matrix &operator=(const Matrix &a);    // (d)指定運算子
-    ~Matrix();                                   // (e)解構子
+    Matrix();   // 空矩陣
+    Matrix(const Matrix &a);   // (c)複製
+    const Matrix &operator=(const Matrix &a);   // (d)指定
+    ~Matrix();   // (e)解構
 
-    Matrix operator+(const Matrix &b) const;  // (f)
-    Matrix operator-(const Matrix &b) const;  // (g)
-    Matrix operator*(const Matrix &b) const;  // (h)
-    Matrix Transpose() const;  // (i)
+    Matrix operator+(const Matrix &b) const;   // (f)加
+    Matrix operator-(const Matrix &b) const;   // (g)減
+    Matrix operator*(const Matrix &b) const;   // (h)乘
+    Matrix Transpose() const;   // (i)轉置
 
-    static void ReleaseAvailable();   // 程式結束前釋放可用空間串列
+    static void ReleaseAvailable();   // 釋放節點
 
 private:
-    class Builder;   // 依列優先順序建立矩陣
+    class Builder;   // 建立矩陣用
 
-    MatrixNode *headnode;   // 記錄列數 行數 非零項數
-    static MatrixNode *av;               
+    MatrixNode *headnode;   // 矩陣大小
+    static MatrixNode *av;   // 回收串列
 
     static MatrixNode *GetNode();
-    MatrixNode **RowHeaders() const;   // 回傳首節點指標陣列
+    MatrixNode **RowHeaders() const;
     void Swap(Matrix &other);
     Matrix Combine(const Matrix &b, int sign) const;
 };
 
 MatrixNode *Matrix::av = 0;
-// 可用空間串列 
+
+// 回收串列
 MatrixNode *Matrix::GetNode() {
     if (av == 0) return new MatrixNode;
     MatrixNode *x = av;
@@ -81,7 +82,7 @@ public:
             MatrixNode *x = GetNode();
             x->head = true;
             x->right = x->down = x;
-            x->next = h;      // 最後一個首節點的next指回headnode
+            x->next = h;
             if (previous == 0) h->right = x;
             else previous->next = x;
             previous = x;
@@ -95,18 +96,18 @@ public:
     }
 
     void Append(int row, int col, int value) {
-        if (value == 0) return;   // 不儲存零
+        if (value == 0) return;   // 不存0
         MatrixNode *x = GetNode();
         x->head = false;
         x->triple.row = row;
         x->triple.col = col;
         x->triple.value = value;
 
-        x->right = rowTail[row]->right;  // 接到列串列尾端
+        x->right = rowTail[row]->right;   // 接到列尾
         rowTail[row]->right = x;
         rowTail[row] = x;
 
-        x->down = colTail[col]->down;  // 接到行串列尾端
+        x->down = colTail[col]->down;   // 接到行尾
         colTail[col]->down = x;
         colTail[col] = x;
 
@@ -114,7 +115,7 @@ public:
     }
 
 private:
-    Builder(const Builder &);  
+    Builder(const Builder &);
     Builder &operator=(const Builder &);
 
     Matrix &matrix;
@@ -141,18 +142,17 @@ Matrix::Matrix(const Matrix &a) : Matrix() {
 const Matrix &Matrix::operator=(const Matrix &a) {
     if (this != &a) {
         Matrix copy(a);
-        Swap(copy);    // 舊節點由copy的解構子回收
+        Swap(copy);
     }
     return *this;
 }
 
-// first -> ... -> last -> x (首節點)。令 x->right = av、av = first，
-// 整條列 (含首節點 x) 就接回 av，不需尋找 last。
+// 整列接回回收串列
 Matrix::~Matrix() {
     MatrixNode *x = headnode->right;
     headnode->right = av;
     av = headnode;
-    while (x != headnode) {    // 每次回收一整條列串列
+    while (x != headnode) {
         MatrixNode *first = x->right;
         x->right = av;
         av = first;
@@ -175,8 +175,7 @@ MatrixNode **Matrix::RowHeaders() const {
     return headers;
 }
 
-//輸入輸出 
-//讀入下一行並解析count個整數
+// 輸入輸出
 static bool ParseLine(const string &line, int *out, int count) {
     istringstream ss(line);
     for (int i = 0; i < count; i++)
@@ -189,8 +188,7 @@ static bool IsBlank(const string &line) {
     return line.find_first_not_of(" \t\r") == string::npos;
 }
 
-// 格式: 第一行「列數 行數」，之後每行「列 行 值」(索引從 0 開始)，
-// 直到檔案結束或空白行。格式錯誤時設定 failbit，m 保持不變。
+// 讀到檔尾或空行為止
 istream &operator>>(istream &is, Matrix &m) {
     string line;
     do {
@@ -222,12 +220,11 @@ istream &operator>>(istream &is, Matrix &m) {
         lastCol = t[1];
     }
 
-    if (is.eof()) is.clear(ios::eofbit); // 讀到檔尾屬於正常結束
+    if (is.eof()) is.clear(ios::eofbit);
     m.Swap(result);
     return is;
 }
 
-// 輸出格式與輸入相同，依列、行順序排列。
 ostream &operator<<(ostream &os, const Matrix &m) {
     int rows = m.headnode->triple.row;
     os << rows << ' ' << m.headnode->triple.col << '\n';
@@ -238,8 +235,7 @@ ostream &operator<<(ostream &os, const Matrix &m) {
     return os;
 }
 
-// 運算
-// sig=1做加法 =-1做減法。
+// 加減 sign=1加 -1減
 Matrix Matrix::Combine(const Matrix &b, int sign) const {
     int rows = headnode->triple.row;
     int cols = headnode->triple.col;
@@ -280,7 +276,7 @@ Matrix Matrix::operator-(const Matrix &b) const {
     return Combine(b, -1);
 }
 
-// A的第i列每個非零項a(i,k)，乘上B的第k列，累加到暫存陣列。
+// 乘法
 Matrix Matrix::operator*(const Matrix &b) const {
     int rows = headnode->triple.row;
     int cols = b.headnode->triple.col;
@@ -294,7 +290,7 @@ Matrix Matrix::operator*(const Matrix &b) const {
 
     MatrixNode *ha = headnode->right;
     for (int i = 0; i < rows; i++, ha = ha->next) {
-        if (ha->right == ha) continue;   // 空列的乘積必為零
+        if (ha->right == ha) continue;   // 空列跳過
         for (MatrixNode *p = ha->right; p != ha; p = p->right) {
             MatrixNode *hb = bRows[p->triple.col];
             for (MatrixNode *q = hb->right; q != hb; q = q->right)
@@ -311,7 +307,7 @@ Matrix Matrix::operator*(const Matrix &b) const {
     return result;
 }
 
-// 依序走訪每一行串列，即為轉置矩陣的列優先順序。
+// 轉置
 Matrix Matrix::Transpose() const {
     int cols = headnode->triple.col;
     Matrix result;
@@ -338,7 +334,7 @@ static void Run(const Matrix &a, const Matrix &b) {
     assigned = b;
     cout << "[Assigned B]\n" << assigned;
 
-    Matrix c;    // 0x0用來測試維度不符
+    Matrix c;   // 測試大小不符
     try { a + c; }
     catch (const char *e) { cout << "[A+C] " << e << '\n'; }
 }
@@ -352,7 +348,7 @@ int main() {
         inB >> b;
         Run(a, b);
 
-        istringstream bad("2 2\n0 5 1\n");  // 行索引超出範圍
+        istringstream bad("2 2\n0 5 1\n");   // 超出範圍
         Matrix m;
         if (!(bad >> m)) cout << "[Bad input] rejected\n";
     }
