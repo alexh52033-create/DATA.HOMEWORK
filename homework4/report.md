@@ -39,12 +39,12 @@ struct Triple {
 };
 
 struct MatrixNode {
-    MatrixNode *down;        // 同一行(column)的下一個節點
-    MatrixNode *right;       // 同一列(row)的下一個節點
-    bool head;               // true 表示串列首節點
+    MatrixNode *down;  // 同一行(column)的下一個節點
+    MatrixNode *right;  // 同一列(row)的下一個節點
+    bool head;   // true 表示串列首節點
     union {
-        MatrixNode *next;    // 首節點使用: 下一個首節點
-        Triple triple;       // 非零元素與矩陣首節點使用
+        MatrixNode *next;  // 首節點使用: 下一個首節點
+        Triple triple; // 非零元素與矩陣首節點使用
     };
 };
 
@@ -53,26 +53,26 @@ class Matrix {
     friend ostream &operator<<(ostream &os, const Matrix &m);
 
 public:
-    Matrix();                                    // 0 x 0 矩陣
-    Matrix(const Matrix &a);                     // (c) 複製建構子
-    const Matrix &operator=(const Matrix &a);    // (d) 指定運算子
-    ~Matrix();                                   // (e) 解構子
+    Matrix();      // 0 x 0 矩陣
+    Matrix(const Matrix &a);    // (c) 複製建構子
+    const Matrix &operator=(const Matrix &a);   // (d) 指定運算子
+    ~Matrix();    // (e) 解構子
 
-    Matrix operator+(const Matrix &b) const;     // (f)
-    Matrix operator-(const Matrix &b) const;     // (g)
-    Matrix operator*(const Matrix &b) const;     // (h)
-    Matrix Transpose() const;                    // (i)
+    Matrix operator+(const Matrix &b) const;  // (f)
+    Matrix operator-(const Matrix &b) const;  // (g)
+    Matrix operator*(const Matrix &b) const;  // (h)
+    Matrix Transpose() const;   // (i)
 
-    static void ReleaseAvailable();              // 程式結束前釋放可用空間串列
+    static void ReleaseAvailable();   // 程式結束前釋放可用空間串列
 
 private:
-    class Builder;                               // 依列優先順序建立矩陣
+    class Builder;  // 依列優先順序建立矩陣
 
-    MatrixNode *headnode;                        // 記錄列數、行數、非零項數
-    static MatrixNode *av;                       // 可用空間串列 (以 right 串接)
+    MatrixNode *headnode;  // 記錄列數、行數、非零項數
+    static MatrixNode *av;  // 可用空間串列 (以 right 串接)
 
     static MatrixNode *GetNode();
-    MatrixNode **RowHeaders() const;             // 回傳首節點指標陣列
+    MatrixNode **RowHeaders() const;  // 回傳首節點指標陣列
     void Swap(Matrix &other);
     Matrix Combine(const Matrix &b, int sign) const;
 };
@@ -83,8 +83,7 @@ private:
 ~~~cpp
 MatrixNode *Matrix::av = 0;
 
-// ---------- 可用空間串列 ----------
-
+// 可用空間串列
 MatrixNode *Matrix::GetNode() {
     if (av == 0) return new MatrixNode;
     MatrixNode *x = av;
@@ -104,8 +103,7 @@ void Matrix::ReleaseAvailable() {
 ### 3. Builder
 
 ~~~cpp
-// 先建立首節點，再依「列遞增、同列中行遞增」的順序加入非零項。
-// 任何時刻串列都保持環狀，因此中途放棄也能正確解構。
+// 用來依序建立矩陣
 class Matrix::Builder {
 public:
     Builder(Matrix &m, int rows, int cols) : matrix(m) {
@@ -123,7 +121,7 @@ public:
             MatrixNode *x = GetNode();
             x->head = true;
             x->right = x->down = x;
-            x->next = h;                 // 最後一個首節點的 next 指回 headnode
+            x->next = h;     // 最後一個首節點的 next 指回 headnode
             if (previous == 0) h->right = x;
             else previous->next = x;
             previous = x;
@@ -137,7 +135,7 @@ public:
     }
 
     void Append(int row, int col, int value) {
-        if (value == 0) return;          // 不儲存零
+        if (value == 0) return;     // 不儲存零
         MatrixNode *x = GetNode();
         x->head = false;
         x->triple.row = row;
@@ -148,7 +146,7 @@ public:
         rowTail[row]->right = x;
         rowTail[row] = x;
 
-        x->down = colTail[col]->down;    // 接到行串列尾端
+        x->down = colTail[col]->down;   // 接到行串列尾端
         colTail[col]->down = x;
         colTail[col] = x;
 
@@ -156,7 +154,7 @@ public:
     }
 
 private:
-    Builder(const Builder &);            // 禁止複製
+    Builder(const Builder &);  
     Builder &operator=(const Builder &);
 
     Matrix &matrix;
@@ -168,10 +166,7 @@ private:
 ### 4. 建構、指定與解構
 
 ~~~cpp
-// headnode (head = false): 矩陣入口，記錄列數、行數、非零項數。
-// 首節點   (head = true) : 第 i 列與第 i 行共用的環狀串列起點。
-// av 由所有 Matrix 共用：解構時節點歸還到 av，之後可重複使用，
-// 直到呼叫 ReleaseAvailable() 才真正 delete。
+// headnode 存矩陣大小；首節點代表每一列和行
 Matrix::Matrix() {
     headnode = GetNode();
     headnode->head = false;
@@ -191,7 +186,7 @@ Matrix::Matrix(const Matrix &a) : Matrix() {
 const Matrix &Matrix::operator=(const Matrix &a) {
     if (this != &a) {
         Matrix copy(a);
-        Swap(copy);                      // 舊節點由 copy 的解構子回收
+        Swap(copy);  // 舊節點由 copy 的解構子回收
     }
     return *this;
 }
@@ -202,7 +197,7 @@ Matrix::~Matrix() {
     MatrixNode *x = headnode->right;
     headnode->right = av;
     av = headnode;
-    while (x != headnode) {              // 每次回收一整條列串列
+    while (x != headnode) {   // 每次回收一整條列串列
         MatrixNode *first = x->right;
         x->right = av;
         av = first;
@@ -336,7 +331,7 @@ Matrix Matrix::operator-(const Matrix &b) const {
     return Combine(b, -1);
 }
 
-// A 的第 i 列每個非零項 a(i,k)，乘上 B 的第 k 列，累加到暫存陣列。
+// A的第i列每個非零項a(i,k)，乘上B的第k列，累加到暫存陣列。
 Matrix Matrix::operator*(const Matrix &b) const {
     int rows = headnode->triple.row;
     int cols = b.headnode->triple.col;
@@ -397,7 +392,7 @@ static void Run(const Matrix &a, const Matrix &b) {
     assigned = b;
     cout << "[Assigned B]\n" << assigned;
 
-    Matrix c;                          // 0 x 0，用來測試維度不符
+    Matrix c;   // 0 x 0，用來測試維度不符
     try { a + c; }
     catch (const char *e) { cout << "[A+C] " << e << '\n'; }
 }
